@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.api.router import api_router
 from app.config import settings
 
 
@@ -10,7 +11,4 @@ app = FastAPI(
 
 app.state.settings = settings
 
-
-@app.get("/admin/health", tags=["Health"])
-async def health_check() -> dict[str, str]:
-    return {"status": "healthy"}
+app.include_router(api_router, prefix="/api")
