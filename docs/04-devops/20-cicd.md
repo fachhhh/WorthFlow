@@ -457,7 +457,7 @@ GitHub Actions memanggil:
 
 ```
 
-GET /admin/health
+GET /api/v1/admin/health
 
 ```
 

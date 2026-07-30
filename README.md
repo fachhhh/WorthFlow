@@ -59,7 +59,7 @@ http://localhost:8000
 Health check:
 
 ```text
-GET http://localhost:8000/admin/health
+GET http://localhost:8000/api/v1/admin/health
 ```
 
 Untuk menghentikan environment:

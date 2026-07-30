@@ -72,7 +72,7 @@ WorthFlow memonitor:
 Backend menyediakan endpoint.
 
 ```
-GET /admin/health
+GET /api/v1/admin/health
 ```
 
 Contoh Response.

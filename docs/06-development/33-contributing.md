@@ -63,7 +63,7 @@ Pastikan telah menginstal:
 
 - Git
 - Flutter SDK
-- Python 3.13+
+- Python 3.12+
 - Docker Desktop
 - PostgreSQL Client (opsional)
 - VS Code / Android Studio

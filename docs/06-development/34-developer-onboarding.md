@@ -53,7 +53,7 @@ Pastikan software berikut telah terpasang.
 | Git | Latest |
 | Flutter | Stable |
 | Dart | Stable |
-| Python | 3.13+ |
+| Python | 3.12+ |
 | Docker Desktop | Latest |
 | VS Code / Android Studio | Latest |
 | PostgreSQL Client (opsional) | Latest |
