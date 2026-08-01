@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.router import api_router
-from app.config import settings
+from app.core.config import settings
 
 
 def create_app() -> FastAPI:

@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from app.config import settings
+from app.core.config import settings
 
 
 def _build_database_url(database_url: str) -> str:
