@@ -1,3 +1,4 @@
+alembic==1.15.2
 annotated-doc==0.0.4
 annotated-types==0.8.0
 anyio==4.14.2
@@ -8,11 +9,14 @@ greenlet==3.5.4
 h11==0.16.0
 httptools==0.8.0
 idna==3.18
+Mako==1.4.3
+MarkupSafe==3.0.4
 psycopg==3.3.4
 psycopg-binary==3.3.4
 pydantic==2.13.4
 pydantic-settings==2.14.2
 pydantic_core==2.46.4
+PyJWT==2.10.1
 python-dotenv==1.2.2
 PyYAML==6.0.3
 SQLAlchemy==2.0.51
@@ -22,3 +26,4 @@ typing_extensions==4.16.0
 uvicorn==0.51.0
 watchfiles==1.2.0
 websockets==16.1.1
+
