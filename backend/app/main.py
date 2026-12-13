@@ -1,16 +1,22 @@
 from fastapi import FastAPI
 
-from app.config import settings
+from app.api.router import api_router
+from app.core.config import settings
+from app.core.exceptions import register_exception_handlers
 
 
-app = FastAPI(
-    title="WorthFlow API",
-    version="0.1.0",
-)
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="WorthFlow API",
+        version="0.1.0",
+    )
 
-app.state.settings = settings
+    app.state.settings = settings
+    register_exception_handlers(app)
+    app.include_router(api_router, prefix="/api")
+
+    return app
 
 
-@app.get("/admin/health", tags=["Health"])
-async def health_check() -> dict[str, str]:
-    return {"status": "healthy"}
+app = create_app()
+

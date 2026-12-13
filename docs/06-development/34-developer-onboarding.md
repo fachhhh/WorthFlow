@@ -53,7 +53,7 @@ Pastikan software berikut telah terpasang.
 | Git | Latest |
 | Flutter | Stable |
 | Dart | Stable |
-| Python | 3.13+ |
+| Python | 3.12+ |
 | Docker Desktop | Latest |
 | VS Code / Android Studio | Latest |
 | PostgreSQL Client (opsional) | Latest |
@@ -222,10 +222,12 @@ flutter run
 
 # 10. Web Setup
 
-Masuk ke folder.
+Flutter Web menggunakan project Flutter yang sama dengan Mobile Application.
+
+Dari repository root, masuk ke folder Flutter application.
 
 ```bash
-cd apps/web
+cd worthflow
 ```
 
 Install dependency.
@@ -234,7 +236,7 @@ Install dependency.
 flutter pub get
 ```
 
-Jalankan.
+Jalankan aplikasi melalui Chrome.
 
 ```bash
 flutter run -d chrome
@@ -244,64 +246,63 @@ flutter run -d chrome
 
 # 11. Database Setup
 
-WorthFlow menggunakan Supabase.
+WorthFlow menggunakan Supabase PostgreSQL sebagai database utama.
 
-Langkah.
+Pada Phase 02, database setup hanya mencakup konfigurasi environment dan verifikasi koneksi dari backend ke Supabase.
 
-1. Buat project Supabase.
-2. Salin URL dan API Key.
-3. Isi file `.env`.
-4. Jalankan migration.
+Langkah setup:
 
-Migration disimpan pada.
+1. Buat atau gunakan project Supabase development.
+2. Salin database connection URL dan environment variable yang dibutuhkan.
+3. Isi file `backend/.env` berdasarkan `backend/.env.example`.
+4. Jalankan backend dan verifikasi koneksi database.
 
+Contoh variable utama:
+
+```env
+DATABASE_URL=
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 ```
-database/migrations/
-```
+
+Database schema dan migration belum dijalankan pada Phase 02.
+
+Migration akan ditambahkan pada phase database foundation menggunakan Alembic dan disimpan dalam struktur repository yang ditentukan pada phase tersebut.
 
 ---
 
 # 12. OCR Worker
 
-Masuk ke folder.
+OCR Worker merupakan komponen future phase dan belum tersedia pada repository aktif.
 
-```bash
-cd services/ocr-worker
-```
+Komponen ini nantinya akan menangani pemrosesan OCR untuk receipt image sebelum hasilnya diteruskan ke backend untuk proses verifikasi pengguna.
 
-Install dependency.
+Pada Phase 02, developer tidak perlu:
 
-```bash
-pip install -r requirements.txt
-```
+* Menjalankan OCR Worker.
+* Menginstal dependency OCR.
+* Membuat folder `services/ocr-worker`.
+* Menambahkan konfigurasi worker.
 
-Jalankan worker.
-
-```bash
-python worker.py
-```
+Implementasi dan setup OCR Worker akan dilakukan pada phase yang secara khusus membahas OCR pipeline.
 
 ---
 
 # 13. Email Parser
 
-Masuk ke folder.
+Email Parser merupakan komponen future phase dan belum tersedia pada repository aktif.
 
-```bash
-cd services/email-parser
-```
+Komponen ini nantinya akan menangani parsing email transaksi sebelum data kandidat diteruskan ke backend untuk proses verifikasi pengguna.
 
-Install dependency.
+Pada Phase 02, developer tidak perlu:
 
-```bash
-pip install -r requirements.txt
-```
+* Menjalankan Email Parser.
+* Menginstal dependency email parser.
+* Membuat folder `services/email-parser`.
+* Menambahkan konfigurasi parser.
 
-Jalankan parser.
-
-```bash
-python worker.py
-```
+Implementasi dan setup Email Parser akan dilakukan pada phase yang secara khusus membahas email ingestion pipeline.
 
 ---
 
@@ -541,13 +542,17 @@ python -m venv .venv
 
 ---
 
-## Migration gagal
+## Koneksi database gagal
 
-Periksa.
+Periksa:
 
-- Database URL
-- Migration Version
-- PostgreSQL Connection
+* Nilai `DATABASE_URL` pada `backend/.env`.
+* Koneksi internet.
+* Status project Supabase development.
+* Format PostgreSQL connection URL.
+* Konfigurasi SSL database.
+
+Database migration belum digunakan pada Phase 02. Troubleshooting migration akan ditambahkan ketika database foundation dan Alembic sudah diimplementasikan.
 
 ---
 
@@ -555,16 +560,12 @@ Periksa.
 
 Developer dianggap siap apabila.
 
-- [ ] Repository berhasil di-clone
-- [ ] Environment berhasil dikonfigurasi
-- [ ] Backend berjalan
-- [ ] Mobile berjalan
-- [ ] Web berjalan
-- [ ] Database terhubung
-- [ ] OCR Worker berjalan
-- [ ] Email Parser berjalan
-- [ ] Seluruh test lulus
-- [ ] Lint tidak memiliki error
+* [ ] Backend berjalan
+* [ ] Flutter Mobile atau Flutter Web dapat dijalankan
+* [ ] Backend terhubung ke Supabase development
+* [ ] Health Check dapat diakses
+* [ ] Dependency project berhasil di-install
+* [ ] Tidak ada error pada startup
 
 ---
 

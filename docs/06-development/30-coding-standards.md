@@ -195,7 +195,7 @@ PEP 8
 Target Python.
 
 ```
-Python 3.13+
+Python 3.12+
 ```
 
 Gunakan.

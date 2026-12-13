@@ -262,7 +262,7 @@ Google Play Internal Testing.
 Lakukan pengecekan endpoint.
 
 ```http
-GET /admin/health
+GET /api/v1/admin/health
 ```
 
 Response.

@@ -427,7 +427,7 @@ Test.
 
 # 14. Health Check API
 
-GET /admin/health
+GET /api/v1/admin/health
 
 Expected.
 
