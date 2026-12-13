@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.schemas.response import ApiResponse, HealthData
+
 
 router = APIRouter(
     prefix="/admin",
@@ -7,6 +9,6 @@ router = APIRouter(
 )
 
 
-@router.get("/health")
-async def health_check() -> dict[str, str]:
-    return {"status": "healthy"}
+@router.get("/health", response_model=ApiResponse[HealthData])
+async def health_check() -> ApiResponse[HealthData]:
+    return ApiResponse(data=HealthData(status="healthy"))

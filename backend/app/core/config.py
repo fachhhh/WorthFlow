@@ -1,5 +1,7 @@
+from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,7 +10,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 class Settings(BaseSettings):
     app_env: str = "development"
-    database_url: str = ""
+    database_url: str
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
@@ -25,5 +27,26 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, value: str) -> str:
+        if not value.startswith(
+            (
+                "postgresql://",
+                "postgresql+psycopg://",
+            )
+        ):
+            raise ValueError(
+                "DATABASE_URL must use postgresql:// "
+                "or postgresql+psycopg://."
+            )
 
-settings = Settings()
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
