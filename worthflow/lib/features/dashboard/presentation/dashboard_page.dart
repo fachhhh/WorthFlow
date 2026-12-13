@@ -56,6 +56,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final txState = ref.watch(transactionsControllerProvider);
     final assetsState = ref.watch(assetsControllerProvider);
     final syncSummary = ref.watch(syncControllerProvider);
+    final isOwner =
+        ref.watch(authControllerProvider).user?.activeMembership?.isOwner ??
+            false;
     final summary = txState.summary;
     final assetSummary = assetsState.summary;
     final textTheme = Theme.of(context).textTheme;
@@ -65,6 +68,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       appBar: AppBar(
         title: const Text('WorthFlow Dashboard'),
         actions: [
+          if (isOwner)
+            IconButton(
+              key: const Key('open_admin_button'),
+              tooltip: 'Admin & Export',
+              onPressed: () => context.push(AppRoutes.admin),
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+            ),
           IconButton(
             key: const Key('open_email_button'),
             tooltip: 'Email Bank Ingestion',
