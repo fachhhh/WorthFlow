@@ -5,14 +5,18 @@ import 'package:go_router/go_router.dart';
 import '../../features/authentication/domain/auth_models.dart';
 import '../../features/authentication/presentation/auth_controller.dart';
 import '../../features/authentication/presentation/login_page.dart';
+import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/family/presentation/create_family_page.dart';
 import '../../features/family/presentation/family_overview_page.dart';
+import '../../features/transactions/presentation/add_transaction_page.dart';
 
 class AppRoutes {
   static const String splash = '/splash';
   static const String login = '/login';
   static const String createFamily = '/family/create';
+  static const String dashboard = '/dashboard';
   static const String family = '/family';
+  static const String addTransaction = '/transactions/new';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -41,7 +45,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (location == AppRoutes.splash ||
           location == AppRoutes.login ||
           location == AppRoutes.createFamily) {
-        return AppRoutes.family;
+        return AppRoutes.dashboard;
       }
 
       return null;
@@ -60,8 +64,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const CreateFamilyPage(),
       ),
       GoRoute(
+        path: AppRoutes.dashboard,
+        builder: (context, state) => const DashboardPage(),
+      ),
+      GoRoute(
         path: AppRoutes.family,
         builder: (context, state) => const FamilyOverviewPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.addTransaction,
+        builder: (context, state) => const AddTransactionPage(),
       ),
     ],
   );

@@ -1,0 +1,349 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../authentication/presentation/auth_controller.dart';
+import '../../sync/domain/sync_models.dart';
+import '../../sync/presentation/sync_controller.dart';
+import '../../transactions/presentation/transactions_controller.dart';
+
+class DashboardPage extends ConsumerStatefulWidget {
+  const DashboardPage({super.key});
+
+  @override
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends ConsumerState<DashboardPage> {
+  final _currencyFormat = NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref
+          .read(transactionsControllerProvider.notifier)
+          .loadLocal(triggerSync: true);
+    });
+  }
+
+  Color _syncBadgeColor(SyncSummary sync) {
+    if (sync.isSyncing) return AppColors.info;
+    if (sync.failedCount > 0) return AppColors.error;
+    if (sync.pendingCount > 0) return AppColors.warning;
+    return AppColors.success;
+  }
+
+  Color _txStatusColor(EntitySyncStatus status) => switch (status) {
+        EntitySyncStatus.synced => AppColors.success,
+        EntitySyncStatus.pending => AppColors.warning,
+        EntitySyncStatus.syncing => AppColors.info,
+        EntitySyncStatus.failed => AppColors.error,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final txState = ref.watch(transactionsControllerProvider);
+    final syncSummary = ref.watch(syncControllerProvider);
+    final summary = txState.summary;
+    final textTheme = Theme.of(context).textTheme;
+    final syncColor = _syncBadgeColor(syncSummary);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('WorthFlow Dashboard'),
+        actions: [
+          IconButton(
+            key: const Key('open_family_button'),
+            tooltip: 'Family Workspace',
+            onPressed: () => context.push(AppRoutes.family),
+            icon: const Icon(Icons.group_outlined),
+          ),
+          IconButton(
+            key: const Key('logout_button'),
+            tooltip: 'Sign Out',
+            onPressed: () =>
+                ref.read(authControllerProvider.notifier).logout(),
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('add_transaction_fab'),
+        onPressed: () => context.push(AppRoutes.addTransaction),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Transaction'),
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () =>
+              ref.read(transactionsControllerProvider.notifier).syncAndReload(),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              // Sync Transparency Banner
+              InkWell(
+                key: const Key('sync_status_banner'),
+                borderRadius: BorderRadius.circular(AppSpacing.md),
+                onTap: () => ref
+                    .read(transactionsControllerProvider.notifier)
+                    .syncAndReload(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: syncColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppSpacing.md),
+                    border: Border.all(
+                      color: syncColor.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        syncSummary.isSyncing
+                            ? Icons.sync
+                            : syncSummary.failedCount > 0
+                                ? Icons.sync_problem
+                                : syncSummary.pendingCount > 0
+                                    ? Icons.cloud_upload_outlined
+                                    : Icons.cloud_done_outlined,
+                        color: syncColor,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          'Sync Status: ${syncSummary.displayLabel}',
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: syncColor,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Tap to sync',
+                        style: textTheme.labelSmall?.copyWith(color: syncColor),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Net Cash Flow & Income/Expense Overview
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Net Cash Flow',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: AppColors.gray500,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        _currencyFormat.format(summary.netCashFlow),
+                        key: const Key('net_cash_flow_value'),
+                        style: textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: summary.netCashFlow >= 0
+                              ? AppColors.gray900
+                              : AppColors.error,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _SummaryMetricTile(
+                              label: 'Total Income',
+                              value: _currencyFormat.format(
+                                summary.totalIncome,
+                              ),
+                              color: AppColors.success,
+                              valueKey: const Key('total_income_value'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: _SummaryMetricTile(
+                              label: 'Total Expense',
+                              value: _currencyFormat.format(
+                                summary.totalExpense,
+                              ),
+                              color: AppColors.error,
+                              valueKey: const Key('total_expense_value'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+
+              Text(
+                'Recent Transactions (${summary.recentTransactions.length})',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+
+              if (summary.recentTransactions.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.receipt_long_outlined,
+                          size: 40,
+                          color: AppColors.gray500,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'No transactions yet',
+                          style: textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Tap Add Transaction to record income or expenses — works offline too.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.gray500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ...summary.recentTransactions.map((tx) {
+                  final isIncome = tx.transactionType == 'income';
+                  final statusColor = _txStatusColor(tx.syncStatus);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: (isIncome
+                                  ? AppColors.success
+                                  : AppColors.error)
+                              .withValues(alpha: 0.12),
+                          foregroundColor:
+                              isIncome ? AppColors.success : AppColors.error,
+                          child: Icon(
+                            isIncome
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
+                          ),
+                        ),
+                        title: Text(
+                          tx.merchant ?? tx.description ?? tx.transactionType,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${DateFormat('dd MMM yyyy').format(tx.transactionDate.toLocal())} • '
+                          '${tx.syncStatus.wireValue.toUpperCase()}',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: statusColor,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${isIncome ? "+" : "-"}${_currencyFormat.format(tx.amount)}',
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: isIncome
+                                    ? AppColors.success
+                                    : AppColors.error,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete Transaction',
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                size: 20,
+                                color: AppColors.gray500,
+                              ),
+                              onPressed: () => ref
+                                  .read(
+                                    transactionsControllerProvider.notifier,
+                                  )
+                                  .deleteTransactionOffline(tx),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryMetricTile extends StatelessWidget {
+  const _SummaryMetricTile({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.valueKey,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final Key valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: textTheme.labelMedium?.copyWith(color: AppColors.gray700),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            value,
+            key: valueKey,
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

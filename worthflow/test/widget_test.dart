@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:worthflow/app.dart';
+import 'package:worthflow/core/database/local_finance_store.dart';
 import 'package:worthflow/features/authentication/domain/auth_models.dart';
 import 'package:worthflow/features/authentication/domain/auth_repository.dart';
 import 'package:worthflow/features/authentication/presentation/auth_controller.dart';
 import 'package:worthflow/features/family/domain/family_models.dart';
 import 'package:worthflow/features/family/domain/family_repository.dart';
 import 'package:worthflow/features/family/presentation/family_controller.dart';
+import 'package:worthflow/features/sync/data/sync_remote_client.dart';
+import 'package:worthflow/features/sync/presentation/sync_controller.dart';
+import 'package:worthflow/features/transactions/domain/transaction_models.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   bool initialToken = false;
@@ -133,18 +137,45 @@ class _FakeFamilyRepository implements FamilyRepository {
   }
 }
 
+class _NoOpSyncRemoteClient implements SyncRemoteClient {
+  @override
+  Future<List<CategoryItem>> fetchCategories() async => const [];
+
+  @override
+  Future<List<TransactionItem>> fetchTransactions() async => const [];
+
+  @override
+  Future<TransactionItem> createTransaction(Map<String, dynamic> payload) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<TransactionItem> updateTransaction(
+    String remoteId,
+    Map<String, dynamic> payload,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> deleteTransaction(String remoteId) async {}
+}
+
 void main() {
   testWidgets(
-    'Unauthenticated user logs in, creates family workspace, and sees members',
+    'Unauthenticated user logs in, creates family workspace, lands on dashboard, and manages members',
     (WidgetTester tester) async {
       final fakeAuth = _FakeAuthRepository();
       final fakeFamily = _FakeFamilyRepository(fakeAuth);
+      final store = InMemoryFinanceStore();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             authRepositoryProvider.overrideWithValue(fakeAuth),
             familyRepositoryProvider.overrideWithValue(fakeFamily),
+            localFinanceStoreProvider.overrideWithValue(store),
+            syncRemoteClientProvider.overrideWithValue(_NoOpSyncRemoteClient()),
           ],
           child: const WorthFlowApp(),
         ),
@@ -167,7 +198,7 @@ void main() {
       await tester.tap(find.byKey(const Key('login_submit_button')));
       await tester.pumpAndSettle();
 
-      // Redirected to CreateFamilyPage (user has no active family yet)
+      // Redirected to CreateFamilyPage
       expect(find.text('Create Family Workspace'), findsOneWidget);
 
       await tester.enterText(
@@ -181,7 +212,13 @@ void main() {
       await tester.tap(find.byKey(const Key('create_family_submit_button')));
       await tester.pumpAndSettle();
 
-      // Redirected to FamilyOverviewPage showing workspace & owner member
+      // Redirected to Dashboard V1
+      expect(find.text('WorthFlow Dashboard'), findsOneWidget);
+
+      // Navigate to Family Workspace
+      await tester.tap(find.byKey(const Key('open_family_button')));
+      await tester.pumpAndSettle();
+
       expect(find.text('Keluarga Fachri'), findsWidgets);
       expect(find.text('Ayah'), findsOneWidget);
       expect(find.text('Family Members (1)'), findsOneWidget);
