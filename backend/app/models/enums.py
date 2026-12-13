@@ -36,3 +36,16 @@ class AssetType(str, Enum):
     STOCK = "stock"
     PROPERTY = "property"
     LOAN = "loan"
+
+
+class OCRJobStatus(str, Enum):
+    QUEUED = "queued"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class DraftStatus(str, Enum):
+    PENDING_REVIEW = "pending_review"
+    APPROVED = "approved"
+    REJECTED = "rejected"

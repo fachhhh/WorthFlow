@@ -9,6 +9,7 @@ import '../../features/authentication/presentation/login_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/family/presentation/create_family_page.dart';
 import '../../features/family/presentation/family_overview_page.dart';
+import '../../features/ocr/presentation/receipt_ocr_page.dart';
 import '../../features/transactions/presentation/add_transaction_page.dart';
 
 class AppRoutes {
@@ -17,6 +18,7 @@ class AppRoutes {
   static const String createFamily = '/family/create';
   static const String dashboard = '/dashboard';
   static const String assets = '/assets';
+  static const String ocr = '/ocr';
   static const String family = '/family';
   static const String addTransaction = '/transactions/new';
 }
@@ -72,6 +74,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.assets,
         builder: (context, state) => const AssetsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.ocr,
+        builder: (context, state) => const ReceiptOcrPage(),
       ),
       GoRoute(
         path: AppRoutes.family,
