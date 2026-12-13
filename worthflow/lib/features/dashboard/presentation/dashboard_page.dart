@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../assets/presentation/assets_controller.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import '../../sync/domain/sync_models.dart';
 import '../../sync/presentation/sync_controller.dart';
@@ -32,6 +33,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       ref
           .read(transactionsControllerProvider.notifier)
           .loadLocal(triggerSync: true);
+      ref.read(assetsControllerProvider.notifier).loadAssets();
     });
   }
 
@@ -52,8 +54,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final txState = ref.watch(transactionsControllerProvider);
+    final assetsState = ref.watch(assetsControllerProvider);
     final syncSummary = ref.watch(syncControllerProvider);
     final summary = txState.summary;
+    final assetSummary = assetsState.summary;
     final textTheme = Theme.of(context).textTheme;
     final syncColor = _syncBadgeColor(syncSummary);
 
@@ -61,6 +65,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       appBar: AppBar(
         title: const Text('WorthFlow Dashboard'),
         actions: [
+          IconButton(
+            key: const Key('open_assets_button'),
+            tooltip: 'Assets & Net Worth',
+            onPressed: () => context.push(AppRoutes.assets),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+          ),
           IconButton(
             key: const Key('open_family_button'),
             tooltip: 'Family Workspace',
@@ -135,6 +145,61 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         style: textTheme.labelSmall?.copyWith(color: syncColor),
                       ),
                     ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Dashboard V2: Net Worth & Asset Summary Card
+              Card(
+                child: InkWell(
+                  key: const Key('net_worth_card'),
+                  borderRadius: BorderRadius.circular(AppSpacing.lg),
+                  onTap: () => context.push(AppRoutes.assets),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Net Worth',
+                              style: textTheme.labelLarge?.copyWith(
+                                color: AppColors.gray500,
+                              ),
+                            ),
+                            Text(
+                              '${assetSummary.assetCount} accounts ›',
+                              style: textTheme.labelMedium?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          _currencyFormat.format(assetSummary.netWorth),
+                          key: const Key('dashboard_net_worth_value'),
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: assetSummary.netWorth >= 0
+                                ? AppColors.primary
+                                : AppColors.error,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'Assets ${_currencyFormat.format(assetSummary.totalAssets)} • '
+                          'Loans ${_currencyFormat.format(assetSummary.totalLiabilities)}',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.gray500,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

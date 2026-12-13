@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/assets/presentation/assets_page.dart';
 import '../../features/authentication/domain/auth_models.dart';
 import '../../features/authentication/presentation/auth_controller.dart';
 import '../../features/authentication/presentation/login_page.dart';
@@ -15,6 +16,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String createFamily = '/family/create';
   static const String dashboard = '/dashboard';
+  static const String assets = '/assets';
   static const String family = '/family';
   static const String addTransaction = '/transactions/new';
 }
@@ -66,6 +68,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.dashboard,
         builder: (context, state) => const DashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.assets,
+        builder: (context, state) => const AssetsPage(),
       ),
       GoRoute(
         path: AppRoutes.family,

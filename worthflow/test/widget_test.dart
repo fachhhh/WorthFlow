@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:worthflow/app.dart';
 import 'package:worthflow/core/database/local_finance_store.dart';
+import 'package:worthflow/features/assets/domain/asset_models.dart';
+import 'package:worthflow/features/assets/domain/asset_repository.dart';
+import 'package:worthflow/features/assets/presentation/assets_controller.dart';
 import 'package:worthflow/features/authentication/domain/auth_models.dart';
 import 'package:worthflow/features/authentication/domain/auth_repository.dart';
 import 'package:worthflow/features/authentication/presentation/auth_controller.dart';
@@ -161,6 +164,38 @@ class _NoOpSyncRemoteClient implements SyncRemoteClient {
   Future<void> deleteTransaction(String remoteId) async {}
 }
 
+class _EmptyAssetRepo implements AssetRepository {
+  @override
+  Future<List<AssetItem>> fetchAssets() async => const [];
+
+  @override
+  Future<AssetSummary> fetchSummary() async => const AssetSummary();
+
+  @override
+  Future<AssetItem> createAsset({
+    required String name,
+    required String assetType,
+    required double initialBalance,
+    String? institution,
+    String currencyCode = 'IDR',
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<AssetValuationItem> addValuation({
+    required String assetId,
+    required double valuationAmount,
+    required DateTime valuationDate,
+    String? notes,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> archiveAsset(String assetId) async {}
+}
+
 void main() {
   testWidgets(
     'Unauthenticated user logs in, creates family workspace, lands on dashboard, and manages members',
@@ -174,6 +209,7 @@ void main() {
           overrides: [
             authRepositoryProvider.overrideWithValue(fakeAuth),
             familyRepositoryProvider.overrideWithValue(fakeFamily),
+            assetRepositoryProvider.overrideWithValue(_EmptyAssetRepo()),
             localFinanceStoreProvider.overrideWithValue(store),
             syncRemoteClientProvider.overrideWithValue(_NoOpSyncRemoteClient()),
           ],
