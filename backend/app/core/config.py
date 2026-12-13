@@ -19,6 +19,19 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     api_port: int = 8000
     sync_interval: int = 300
+    cors_origins: str = "http://localhost:3000,http://localhost:8080"
+    rate_limit_enabled: bool = True
+    rate_limit_default_per_minute: int = 120
+    rate_limit_ocr_per_minute: int = 10
+    rate_limit_email_sync_per_minute: int = 5
+
+    @property
+    def parsed_cors_origins(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

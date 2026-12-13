@@ -36,21 +36,21 @@ Menyelesaikan seluruh dokumentasi inti.
 * [x] PRD
 * [x] User Stories
 * [x] MVP Scope
-* [ ] Roadmap
+* [x] Roadmap
 
 ### Architecture
-* [ ] System Architecture
-* [ ] Offline First Design
-* [ ] Sync Engine Design
-* [ ] Email Ingestion Design
-* [ ] OCR Pipeline Design
+* [x] System Architecture
+* [x] Offline First Design
+* [x] Sync Engine Design
+* [x] Email Ingestion Design
+* [x] OCR Pipeline Design
 
 ### Database
-* [ ] ERD
-* [ ] Schema Design
+* [x] ERD
+* [x] Schema Design
 
 ### API
-* [ ] API Specification
+* [x] API Specification
 
 ## Exit Criteria
 Seluruh dokumentasi inti selesai.

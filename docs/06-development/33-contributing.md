@@ -85,7 +85,7 @@ cd worthflow
 ## Backend
 
 ```bash
-cd services/backend
+cd backend
 
 python -m venv .venv
 
@@ -95,25 +95,15 @@ source .venv/bin/activate
 Install dependency.
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 ---
 
-## Mobile
+## Mobile & Web (Flutter)
 
 ```bash
-cd apps/mobile
-
-flutter pub get
-```
-
----
-
-## Web
-
-```bash
-cd apps/web
+cd worthflow
 
 flutter pub get
 ```
