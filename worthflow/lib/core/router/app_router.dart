@@ -7,6 +7,7 @@ import '../../features/authentication/domain/auth_models.dart';
 import '../../features/authentication/presentation/auth_controller.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
+import '../../features/email/presentation/email_ingestion_page.dart';
 import '../../features/family/presentation/create_family_page.dart';
 import '../../features/family/presentation/family_overview_page.dart';
 import '../../features/ocr/presentation/receipt_ocr_page.dart';
@@ -19,6 +20,7 @@ class AppRoutes {
   static const String dashboard = '/dashboard';
   static const String assets = '/assets';
   static const String ocr = '/ocr';
+  static const String email = '/email';
   static const String family = '/family';
   static const String addTransaction = '/transactions/new';
 }
@@ -78,6 +80,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.ocr,
         builder: (context, state) => const ReceiptOcrPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.email,
+        builder: (context, state) => const EmailIngestionPage(),
       ),
       GoRoute(
         path: AppRoutes.family,
