@@ -61,6 +61,7 @@ class SheetsSyncResult {
     required this.spreadsheetId,
     required this.transactionsPushed,
     required this.assetsPushed,
+    this.mode = 'prepared_snapshot',
   });
 
   factory SheetsSyncResult.fromJson(Map<String, dynamic> json) {
@@ -68,12 +69,14 @@ class SheetsSyncResult {
       spreadsheetId: json['spreadsheet_id'] as String,
       transactionsPushed: (json['transactions_pushed'] as int?) ?? 0,
       assetsPushed: (json['assets_pushed'] as int?) ?? 0,
+      mode: (json['mode'] as String?) ?? 'prepared_snapshot',
     );
   }
 
   final String spreadsheetId;
   final int transactionsPushed;
   final int assetsPushed;
+  final String mode;
 }
 
 class AdminState {

@@ -22,6 +22,7 @@ class _ReceiptOcrPageState extends ConsumerState<ReceiptOcrPage> {
     text: 'local://receipt-scan.jpg',
   );
   final _rawTextController = TextEditingController();
+  String? _rawTextError;
   final _currencyFormat = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -46,7 +47,13 @@ class _ReceiptOcrPageState extends ConsumerState<ReceiptOcrPage> {
   Future<void> _runExtraction() async {
     final imageUrl = _imageUrlController.text.trim();
     final rawText = _rawTextController.text.trim();
-    if (imageUrl.isEmpty || rawText.isEmpty) return;
+    if (imageUrl.isEmpty || rawText.isEmpty) {
+      setState(
+        () => _rawTextError = 'Please enter receipt text before extracting.',
+      );
+      return;
+    }
+    setState(() => _rawTextError = null);
 
     final draft = await ref.read(ocrControllerProvider.notifier).extractReceipt(
           imageUrl: imageUrl,
@@ -54,6 +61,7 @@ class _ReceiptOcrPageState extends ConsumerState<ReceiptOcrPage> {
         );
     if (draft != null && mounted) {
       _rawTextController.clear();
+      FocusScope.of(context).unfocus();
     }
   }
 
@@ -155,9 +163,15 @@ class _ReceiptOcrPageState extends ConsumerState<ReceiptOcrPage> {
                       key: const Key('ocr_raw_text_field'),
                       controller: _rawTextController,
                       maxLines: 4,
-                      decoration: const InputDecoration(
+                      onChanged: (_) {
+                        if (_rawTextError != null) {
+                          setState(() => _rawTextError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
                         labelText: 'Receipt Text (OCR)',
                         hintText: 'INDOMARET\nTOTAL Rp 37.500',
+                        errorText: _rawTextError,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),

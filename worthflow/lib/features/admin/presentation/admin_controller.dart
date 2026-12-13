@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/file_downloader.dart';
 import '../data/admin_repository_impl.dart';
 import '../domain/admin_models.dart';
 import '../domain/admin_repository.dart';
@@ -39,6 +43,11 @@ class AdminController extends StateNotifier<AdminState> {
     try {
       final csv = await _repository.exportTransactionsCsv();
       final lines = csv.trim().isEmpty ? 0 : csv.trim().split('\n').length - 1;
+      await triggerFileDownload(
+        bytes: Uint8List.fromList(utf8.encode(csv)),
+        filename: 'worthflow-transactions.csv',
+        mimeType: 'text/csv;charset=utf-8',
+      );
       state = state.copyWith(
         isLoading: false,
         statusMessage: 'CSV exported ($lines rows).',
@@ -51,10 +60,16 @@ class AdminController extends StateNotifier<AdminState> {
   Future<void> exportExcel() async {
     state = state.copyWith(isLoading: true, clearError: true, clearStatus: true);
     try {
-      final bytes = await _repository.exportTransactionsXlsxBytes();
+      final bytes = await _repository.exportTransactionsXlsx();
+      await triggerFileDownload(
+        bytes: Uint8List.fromList(bytes),
+        filename: 'worthflow-report.xlsx',
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
       state = state.copyWith(
         isLoading: false,
-        statusMessage: 'Excel workbook exported ($bytes bytes).',
+        statusMessage: 'Excel workbook exported (${bytes.length} bytes).',
       );
     } on ApiException catch (err) {
       state = state.copyWith(isLoading: false, errorMessage: err.message);
@@ -65,10 +80,14 @@ class AdminController extends StateNotifier<AdminState> {
     state = state.copyWith(isLoading: true, clearError: true, clearStatus: true);
     try {
       final result = await _repository.syncGoogleSheets(spreadsheetId);
+      final modeSuffix = result.mode == 'prepared_snapshot'
+          ? ' (snapshot prepared — connect Google OAuth for live push)'
+          : '';
       state = state.copyWith(
         isLoading: false,
         statusMessage:
-            'Synced to Sheets: ${result.transactionsPushed} transactions, ${result.assetsPushed} assets.',
+            'Synced to Sheets: ${result.transactionsPushed} transactions, '
+            '${result.assetsPushed} assets.$modeSuffix',
       );
       await loadOverview();
     } on ApiException catch (err) {

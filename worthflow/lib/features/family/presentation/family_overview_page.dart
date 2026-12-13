@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import 'family_controller.dart';
 
@@ -75,7 +76,12 @@ class _FamilyOverviewPageState extends ConsumerState<FamilyOverviewPage> {
           onRefresh: () =>
               ref.read(familyControllerProvider.notifier).loadWorkspace(),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              96,
+            ),
             children: [
               if (familyState.errorMessage != null) ...[
                 Card(
@@ -174,9 +180,20 @@ class _FamilyOverviewPageState extends ConsumerState<FamilyOverviewPage> {
                                   Icons.archive_outlined,
                                   color: AppColors.error,
                                 ),
-                                onPressed: () => ref
-                                    .read(familyControllerProvider.notifier)
-                                    .archiveMember(member.id),
+                                onPressed: () async {
+                                  final ok = await showConfirmDialog(
+                                    context,
+                                    title: 'Archive Member',
+                                    message:
+                                        'Archive "${member.displayName}" from this family workspace?',
+                                    confirmLabel: 'Archive',
+                                  );
+                                  if (ok) {
+                                    await ref
+                                        .read(familyControllerProvider.notifier)
+                                        .archiveMember(member.id);
+                                  }
+                                },
                               )
                             : null,
                       ),
@@ -201,11 +218,21 @@ class _AddMemberDialog extends StatefulWidget {
 class _AddMemberDialogState extends State<_AddMemberDialog> {
   final _nameController = TextEditingController();
   String _selectedRole = 'parent';
+  String? _nameError;
 
   @override
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _nameController.text.trim();
+    if (trimmed.isEmpty) {
+      setState(() => _nameError = 'Display name is required.');
+      return;
+    }
+    Navigator.of(context).pop((displayName: trimmed, role: _selectedRole));
   }
 
   @override
@@ -218,9 +245,13 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
           TextField(
             key: const Key('add_member_name_field'),
             controller: _nameController,
-            decoration: const InputDecoration(
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            decoration: InputDecoration(
               labelText: 'Display Name',
               hintText: 'Ibu / Adik',
+              errorText: _nameError,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -247,10 +278,7 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
         ),
         FilledButton(
           key: const Key('confirm_add_member_button'),
-          onPressed: () => Navigator.of(context).pop((
-            displayName: _nameController.text.trim(),
-            role: _selectedRole,
-          )),
+          onPressed: _submit,
           child: const Text('Add'),
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import 'categories_controller.dart';
 
@@ -65,7 +66,12 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
           : null,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            96,
+          ),
           children: [
             if (catState.errorMessage != null) ...[
               Card(
@@ -132,9 +138,21 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                                 Icons.archive_outlined,
                                 color: AppColors.error,
                               ),
-                              onPressed: () => ref
-                                  .read(categoriesControllerProvider.notifier)
-                                  .archiveCategory(cat.id),
+                              onPressed: () async {
+                                final ok = await showConfirmDialog(
+                                  context,
+                                  title: 'Archive Category',
+                                  message: 'Archive category "${cat.name}"?',
+                                  confirmLabel: 'Archive',
+                                );
+                                if (ok) {
+                                  await ref
+                                      .read(
+                                        categoriesControllerProvider.notifier,
+                                      )
+                                      .archiveCategory(cat.id);
+                                }
+                              },
                             )
                           : null,
                     ),
@@ -158,11 +176,21 @@ class _AddCategoryDialog extends StatefulWidget {
 class _AddCategoryDialogState extends State<_AddCategoryDialog> {
   final _nameController = TextEditingController();
   String _selectedType = 'expense';
+  String? _nameError;
 
   @override
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _nameController.text.trim();
+    if (trimmed.isEmpty) {
+      setState(() => _nameError = 'Category name is required.');
+      return;
+    }
+    Navigator.of(context).pop((name: trimmed, type: _selectedType));
   }
 
   @override
@@ -175,9 +203,13 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
           TextField(
             key: const Key('category_name_field'),
             controller: _nameController,
-            decoration: const InputDecoration(
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            decoration: InputDecoration(
               labelText: 'Category Name',
               hintText: 'Food / Transport / Salary',
+              errorText: _nameError,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -204,10 +236,7 @@ class _AddCategoryDialogState extends State<_AddCategoryDialog> {
         ),
         FilledButton(
           key: const Key('confirm_add_category_button'),
-          onPressed: () => Navigator.of(context).pop((
-            name: _nameController.text.trim(),
-            type: _selectedType,
-          )),
+          onPressed: _submit,
           child: const Text('Save'),
         ),
       ],

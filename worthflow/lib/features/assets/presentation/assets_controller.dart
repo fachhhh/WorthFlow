@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../authentication/presentation/auth_controller.dart';
 import '../data/asset_repository_impl.dart';
 import '../domain/asset_models.dart';
 import '../domain/asset_repository.dart';
@@ -11,11 +12,15 @@ final assetRepositoryProvider = Provider<AssetRepository>((ref) {
 });
 
 class AssetsController extends StateNotifier<AssetsState> {
-  AssetsController(this._repository) : super(const AssetsState());
+  AssetsController(this._repository, this._ref) : super(const AssetsState());
 
   final AssetRepository _repository;
+  final Ref _ref;
 
   Future<void> loadAssets() async {
+    if (_ref.read(authControllerProvider).user?.activeMembership == null) {
+      return;
+    }
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final assets = await _repository.fetchAssets();
@@ -115,5 +120,5 @@ class AssetsController extends StateNotifier<AssetsState> {
 
 final assetsControllerProvider =
     StateNotifierProvider<AssetsController, AssetsState>((ref) {
-  return AssetsController(ref.watch(assetRepositoryProvider));
+  return AssetsController(ref.watch(assetRepositoryProvider), ref);
 });

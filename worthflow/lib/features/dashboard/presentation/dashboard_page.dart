@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../assets/presentation/assets_controller.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import '../../sync/domain/sync_models.dart';
@@ -125,7 +126,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           onRefresh: () =>
               ref.read(transactionsControllerProvider.notifier).syncAndReload(),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              96,
+            ),
             children: [
               // Sync Transparency Banner
               InkWell(
@@ -199,7 +205,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                               ),
                             ),
                             Text(
-                              '${assetSummary.assetCount} accounts ›',
+                              '${assetSummary.assetCount} '
+                              '${assetSummary.assetCount == 1 ? "account" : "accounts"} ›',
                               style: textTheme.labelMedium?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w600,
@@ -377,11 +384,22 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                                 size: 20,
                                 color: AppColors.gray500,
                               ),
-                              onPressed: () => ref
-                                  .read(
-                                    transactionsControllerProvider.notifier,
-                                  )
-                                  .deleteTransactionOffline(tx),
+                              onPressed: () async {
+                                final ok = await showConfirmDialog(
+                                  context,
+                                  title: 'Delete Transaction',
+                                  message:
+                                      'Remove "${tx.merchant ?? tx.description ?? tx.transactionType}"?',
+                                  confirmLabel: 'Delete',
+                                );
+                                if (ok) {
+                                  await ref
+                                      .read(
+                                        transactionsControllerProvider.notifier,
+                                      )
+                                      .deleteTransactionOffline(tx);
+                                }
+                              },
                             ),
                           ],
                         ),
@@ -424,7 +442,10 @@ class _SummaryMetricTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: textTheme.labelMedium?.copyWith(color: AppColors.gray700),
+            style: textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(

@@ -98,18 +98,33 @@ class SyncEngine {
 
     final remoteTransactions = await remote.fetchTransactions();
     for (final remoteTx in remoteTransactions) {
-      final existing = await store.getTransactionById(remoteTx.id);
+      final existing = await store.getTransactionById(remoteTx.id) ??
+          await store.getTransactionByRemoteId(remoteTx.id);
       if (existing == null) {
         await store.upsertTransaction(remoteTx);
         continue;
       }
 
       // Last-Write-Wins: never overwrite unsynced local pending changes
-      // unless the remote record is strictly newer.
+      // unless the remote record is strictly newer. Preserve existing local ID
+      // so locally-created synced records are updated in-place without duplicates.
       final shouldOverwrite = existing.syncStatus == EntitySyncStatus.synced ||
           remoteTx.updatedAt.isAfter(existing.updatedAt);
       if (shouldOverwrite) {
-        await store.upsertTransaction(remoteTx);
+        await store.upsertTransaction(
+          existing.copyWith(
+            remoteId: remoteTx.id,
+            categoryId: remoteTx.categoryId,
+            transactionType: remoteTx.transactionType,
+            amount: remoteTx.amount,
+            transactionDate: remoteTx.transactionDate,
+            merchant: remoteTx.merchant,
+            description: remoteTx.description,
+            isArchived: remoteTx.isArchived,
+            syncStatus: EntitySyncStatus.synced,
+            updatedAt: remoteTx.updatedAt,
+          ),
+        );
       }
     }
   }

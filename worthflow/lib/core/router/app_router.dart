@@ -29,12 +29,31 @@ class AppRoutes {
   static const String addTransaction = '/transactions/new';
 }
 
-final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authControllerProvider);
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void trigger() => notifyListeners();
+}
 
-  return GoRouter(
+final appRouterProvider = Provider<GoRouter>((ref) {
+  GoRouter.optionURLReflectsImperativeAPIs = true;
+
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref.onDispose(refreshNotifier.dispose);
+
+  ref.listen<AuthState>(authControllerProvider, (previous, next) {
+    final statusChanged = previous?.status != next.status;
+    final familyChanged =
+        (previous?.user?.hasActiveFamily ?? false) !=
+            (next.user?.hasActiveFamily ?? false);
+    if (statusChanged || familyChanged) {
+      refreshNotifier.trigger();
+    }
+  });
+
+  final router = GoRouter(
     initialLocation: AppRoutes.splash,
+    refreshListenable: refreshNotifier,
     redirect: (context, state) {
+      final authState = ref.read(authControllerProvider);
       final location = state.matchedLocation;
 
       if (authState.status == AuthStatus.unknown) {
@@ -107,6 +126,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.onDispose(router.dispose);
+  return router;
 });
 
 class _SplashPage extends StatelessWidget {

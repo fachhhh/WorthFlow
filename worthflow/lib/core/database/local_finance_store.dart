@@ -12,6 +12,7 @@ abstract class LocalFinanceStore {
 
   Future<List<TransactionItem>> listTransactions(String familyId);
   Future<TransactionItem?> getTransactionById(String id);
+  Future<TransactionItem?> getTransactionByRemoteId(String remoteId);
   Future<void> upsertTransaction(TransactionItem tx);
 
   Future<void> enqueueSync(SyncQueueEntry entry);
@@ -85,6 +86,14 @@ class DriftFinanceStore implements LocalFinanceStore {
   Future<TransactionItem?> getTransactionById(String id) async {
     final row = await (_db.select(_db.localTransactions)
           ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    return row == null ? null : _mapTxRow(row);
+  }
+
+  @override
+  Future<TransactionItem?> getTransactionByRemoteId(String remoteId) async {
+    final row = await (_db.select(_db.localTransactions)
+          ..where((t) => t.remoteId.equals(remoteId)))
         .getSingleOrNull();
     return row == null ? null : _mapTxRow(row);
   }
@@ -223,6 +232,16 @@ class InMemoryFinanceStore implements LocalFinanceStore {
   @override
   Future<TransactionItem?> getTransactionById(String id) async {
     return _transactions[id];
+  }
+
+  @override
+  Future<TransactionItem?> getTransactionByRemoteId(String remoteId) async {
+    for (final tx in _transactions.values) {
+      if (tx.remoteId == remoteId) {
+        return tx;
+      }
+    }
+    return null;
   }
 
   @override

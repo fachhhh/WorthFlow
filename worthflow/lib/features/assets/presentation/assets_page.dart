@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import '../domain/asset_models.dart';
 import 'assets_controller.dart';
@@ -95,7 +96,12 @@ class _AssetsPageState extends ConsumerState<AssetsPage> {
           onRefresh: () =>
               ref.read(assetsControllerProvider.notifier).loadAssets(),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              96,
+            ),
             children: [
               if (assetsState.errorMessage != null) ...[
                 Card(
@@ -234,9 +240,19 @@ class _AssetsPageState extends ConsumerState<AssetsPage> {
                                   size: 20,
                                   color: AppColors.error,
                                 ),
-                                onPressed: () => ref
-                                    .read(assetsControllerProvider.notifier)
-                                    .archiveAsset(asset.id),
+                                onPressed: () async {
+                                  final ok = await showConfirmDialog(
+                                    context,
+                                    title: 'Archive Asset',
+                                    message: 'Archive "${asset.name}"?',
+                                    confirmLabel: 'Archive',
+                                  );
+                                  if (ok) {
+                                    await ref
+                                        .read(assetsControllerProvider.notifier)
+                                        .archiveAsset(asset.id);
+                                  }
+                                },
                               ),
                           ],
                         ),
@@ -264,6 +280,8 @@ class _AddAssetDialogState extends State<_AddAssetDialog> {
   final _balanceController = TextEditingController();
   final _institutionController = TextEditingController();
   String _selectedType = 'bank';
+  String? _nameError;
+  String? _balanceError;
 
   @override
   void dispose() {
@@ -271,6 +289,24 @@ class _AddAssetDialogState extends State<_AddAssetDialog> {
     _balanceController.dispose();
     _institutionController.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    final balance = double.tryParse(_balanceController.text.trim());
+    setState(() {
+      _nameError = name.isEmpty ? 'Asset name is required.' : null;
+      _balanceError = (balance == null || balance < 0)
+          ? 'Enter a valid non-negative amount.'
+          : null;
+    });
+    if (_nameError != null || _balanceError != null) return;
+    Navigator.of(context).pop((
+      name: name,
+      type: _selectedType,
+      balance: balance!,
+      institution: _institutionController.text.trim(),
+    ));
   }
 
   @override
@@ -284,9 +320,13 @@ class _AddAssetDialogState extends State<_AddAssetDialog> {
             TextField(
               key: const Key('asset_name_field'),
               controller: _nameController,
-              decoration: const InputDecoration(
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
+              decoration: InputDecoration(
                 labelText: 'Asset Name',
                 hintText: 'BCA Tabungan / Rumah / Emas',
+                errorText: _nameError,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -313,9 +353,13 @@ class _AddAssetDialogState extends State<_AddAssetDialog> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Current Balance / Valuation (IDR)',
+              onChanged: (_) {
+                if (_balanceError != null) setState(() => _balanceError = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Balance (IDR)',
                 hintText: '10000000',
+                errorText: _balanceError,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -324,7 +368,7 @@ class _AddAssetDialogState extends State<_AddAssetDialog> {
               controller: _institutionController,
               decoration: const InputDecoration(
                 labelText: 'Institution (Optional)',
-                hintText: 'BCA / Bibit / Antam',
+                hintText: 'BCA / BNI / Antam',
               ),
             ),
           ],
@@ -337,18 +381,7 @@ class _AddAssetDialogState extends State<_AddAssetDialog> {
         ),
         FilledButton(
           key: const Key('confirm_add_asset_button'),
-          onPressed: () {
-            final name = _nameController.text.trim();
-            final balance =
-                double.tryParse(_balanceController.text.trim()) ?? -1;
-            if (name.isEmpty || balance < 0) return;
-            Navigator.of(context).pop((
-              name: name,
-              type: _selectedType,
-              balance: balance,
-              institution: _institutionController.text.trim(),
-            ));
-          },
+          onPressed: _submit,
           child: const Text('Save'),
         ),
       ],

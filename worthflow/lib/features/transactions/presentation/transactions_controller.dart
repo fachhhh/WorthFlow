@@ -54,8 +54,8 @@ class TransactionsController extends StateNotifier<TransactionsState> {
   final Ref _ref;
 
   Future<void> loadLocal({bool triggerSync = false}) async {
-    final membership =
-        _ref.read(authControllerProvider).user?.activeMembership;
+    final authState = _ref.read(authControllerProvider);
+    final membership = authState.user?.activeMembership;
     if (membership == null) return;
 
     state = state.copyWith(isLoading: true, clearError: true);
@@ -70,12 +70,16 @@ class TransactionsController extends StateNotifier<TransactionsState> {
 
     await _ref.read(syncControllerProvider.notifier).refreshSummary();
 
-    if (triggerSync) {
+    if (triggerSync &&
+        _ref.read(authControllerProvider).user?.activeMembership != null) {
       await syncAndReload();
     }
   }
 
   Future<void> syncAndReload() async {
+    if (_ref.read(authControllerProvider).user?.activeMembership == null) {
+      return;
+    }
     await _ref.read(syncControllerProvider.notifier).syncNow();
     await loadLocal(triggerSync: false);
   }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../authentication/presentation/auth_controller.dart';
 import 'email_controller.dart';
 
@@ -21,6 +22,7 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
     text: 'Top-up berhasil!',
   );
   final _bodyController = TextEditingController();
+  String? _bodyError;
 
   @override
   void initState() {
@@ -48,7 +50,11 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
 
   Future<void> _syncEmail(String accountId) async {
     final body = _bodyController.text.trim();
-    if (body.isEmpty) return;
+    if (body.isEmpty) {
+      setState(() => _bodyError = 'Please enter bank email content.');
+      return;
+    }
+    setState(() => _bodyError = null);
 
     await ref
         .read(emailControllerProvider.notifier)
@@ -59,7 +65,11 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
           subject: _subjectController.text.trim(),
           body: body,
         );
-    if (mounted) _bodyController.clear();
+    if (mounted) {
+      _bodyController.clear();
+      _subjectController.clear();
+      FocusScope.of(context).unfocus();
+    }
   }
 
   @override
@@ -156,9 +166,19 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
                             Icons.link_off,
                             color: AppColors.error,
                           ),
-                          onPressed: () => ref
-                              .read(emailControllerProvider.notifier)
-                              .disconnectAccount(acc.id),
+                          onPressed: () async {
+                            final ok = await showConfirmDialog(
+                              context,
+                              title: 'Disconnect Email Account',
+                              message: 'Disconnect "${acc.emailAddress}"?',
+                              confirmLabel: 'Disconnect',
+                            );
+                            if (ok) {
+                              await ref
+                                  .read(emailControllerProvider.notifier)
+                                  .disconnectAccount(acc.id);
+                            }
+                          },
                         )
                       : null,
                 ),
@@ -188,10 +208,16 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
                         key: const Key('email_body_field'),
                         controller: _bodyController,
                         maxLines: 3,
-                        decoration: const InputDecoration(
+                        onChanged: (_) {
+                          if (_bodyError != null) {
+                            setState(() => _bodyError = null);
+                          }
+                        },
+                        decoration: InputDecoration(
                           labelText: 'Bank Email Content (wondr by BNI / BCA)',
                           hintText:
                               'Kamu baru aja top-up TapCash.\nTanggal 12 Des 2026\nTotal Rp40.000',
+                          errorText: _bodyError,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),

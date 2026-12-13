@@ -42,6 +42,7 @@ class AuthController extends StateNotifier<AuthState> {
     required String email,
     required String password,
   }) async {
+    if (state.isLoading) return false;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final user = await _repository.signInWithEmail(

@@ -124,6 +124,13 @@ void main() {
     final syncedTx = await store.getTransactionById(tx.id);
     expect(syncedTx?.syncStatus, EntitySyncStatus.synced);
     expect(syncedTx?.remoteId, 'remote-tx-1');
+
+    // Regression test for BUG-01: pulling remote snapshot after push must NOT
+    // duplicate the locally-created transaction under a second row!
+    await engine.pullRemoteSnapshot();
+    final allLocal = await store.listTransactions('fam-1');
+    expect(allLocal.length, 1);
+    expect(allLocal.first.remoteId, 'remote-tx-1');
   });
 
   test('Last-Write-Wins preserves newer unsynced local edit during pull',

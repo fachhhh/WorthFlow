@@ -34,13 +34,13 @@ class AdminRepositoryImpl implements AdminRepository {
   }
 
   @override
-  Future<int> exportTransactionsXlsxBytes() async {
+  Future<List<int>> exportTransactionsXlsx() async {
     try {
       final response = await _dio.get<List<int>>(
         '/export/transactions.xlsx',
         options: Options(responseType: ResponseType.bytes),
       );
-      return response.data?.length ?? 0;
+      return response.data ?? const <int>[];
     } on DioException catch (err) {
       throw mapDioException(err);
     }

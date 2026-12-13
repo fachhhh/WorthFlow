@@ -79,7 +79,7 @@ class _FakeAdminRepository implements AdminRepository {
   }
 
   @override
-  Future<int> exportTransactionsXlsxBytes() async => 4096;
+  Future<List<int>> exportTransactionsXlsx() async => const [1, 2, 3, 4];
 
   @override
   Future<SheetsSyncResult> syncGoogleSheets(String spreadsheetId) async {
@@ -196,7 +196,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Synced to Sheets: 12 transactions, 4 assets.'),
+        find.textContaining('Synced to Sheets: 12 transactions, 4 assets.'),
         findsOneWidget,
       );
     },
