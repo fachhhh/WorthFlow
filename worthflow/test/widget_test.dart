@@ -1,30 +1,208 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:worthflow/app.dart';
+import 'package:worthflow/features/authentication/domain/auth_models.dart';
+import 'package:worthflow/features/authentication/domain/auth_repository.dart';
+import 'package:worthflow/features/authentication/presentation/auth_controller.dart';
+import 'package:worthflow/features/family/domain/family_models.dart';
+import 'package:worthflow/features/family/domain/family_repository.dart';
+import 'package:worthflow/features/family/presentation/family_controller.dart';
 
-import 'package:worthflow/main.dart';
+class _FakeAuthRepository implements AuthRepository {
+  bool initialToken = false;
+  UserProfile? user;
+
+  @override
+  Future<bool> hasStoredToken() async => initialToken;
+
+  @override
+  Future<UserProfile> fetchCurrentUser() async {
+    return user!;
+  }
+
+  @override
+  Future<UserProfile> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    initialToken = true;
+    user = UserProfile(
+      id: 'user-1',
+      authUserId: 'auth-1',
+      email: email.trim(),
+      status: 'active',
+      createdAt: DateTime.utc(2026, 12, 13),
+    );
+    return user!;
+  }
+
+  @override
+  Future<UserProfile> signInWithAccessToken(String accessToken) async {
+    initialToken = true;
+    return fetchCurrentUser();
+  }
+
+  @override
+  Future<void> logout() async {
+    initialToken = false;
+    user = null;
+  }
+}
+
+class _FakeFamilyRepository implements FamilyRepository {
+  _FakeFamilyRepository(this._authRepo);
+
+  final _FakeAuthRepository _authRepo;
+  FamilyWorkspace? _family;
+  final List<FamilyMember> _members = [];
+
+  @override
+  Future<FamilyWorkspace> createFamily({
+    required String name,
+    required String currencyCode,
+    required String ownerDisplayName,
+  }) async {
+    final now = DateTime.utc(2026, 12, 13);
+    _family = FamilyWorkspace(
+      id: 'fam-1',
+      name: name,
+      currencyCode: currencyCode,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final owner = FamilyMember(
+      id: 'mem-1',
+      familyId: 'fam-1',
+      userId: 'user-1',
+      displayName: ownerDisplayName,
+      role: 'owner',
+      isArchived: false,
+      joinedAt: now,
+    );
+    _members
+      ..clear()
+      ..add(owner);
+
+    final current = _authRepo.user!;
+    _authRepo.user = UserProfile(
+      id: current.id,
+      authUserId: current.authUserId,
+      email: current.email,
+      status: current.status,
+      createdAt: current.createdAt,
+      activeMembership: ActiveMembership(
+        id: owner.id,
+        familyId: owner.familyId,
+        displayName: owner.displayName,
+        role: owner.role,
+        joinedAt: owner.joinedAt,
+      ),
+    );
+    return _family!;
+  }
+
+  @override
+  Future<FamilyWorkspace> fetchFamily() async => _family!;
+
+  @override
+  Future<List<FamilyMember>> fetchMembers() async => List.of(_members);
+
+  @override
+  Future<FamilyMember> addMember({
+    required String displayName,
+    required String role,
+    String? userId,
+  }) async {
+    final member = FamilyMember(
+      id: 'mem-${_members.length + 1}',
+      familyId: _family!.id,
+      userId: userId,
+      displayName: displayName,
+      role: role,
+      isArchived: false,
+      joinedAt: DateTime.utc(2026, 12, 13),
+    );
+    _members.add(member);
+    return member;
+  }
+
+  @override
+  Future<void> archiveMember(String memberId) async {
+    _members.removeWhere((m) => m.id == memberId);
+  }
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets(
+    'Unauthenticated user logs in, creates family workspace, and sees members',
+    (WidgetTester tester) async {
+      final fakeAuth = _FakeAuthRepository();
+      final fakeFamily = _FakeFamilyRepository(fakeAuth);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(fakeAuth),
+            familyRepositoryProvider.overrideWithValue(fakeFamily),
+          ],
+          child: const WorthFlowApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      // Redirected to LoginPage
+      expect(find.text('WorthFlow'), findsOneWidget);
+      expect(find.byKey(const Key('login_submit_button')), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+      // Sign in
+      await tester.enterText(
+        find.byKey(const Key('login_email_field')),
+        'ayah@worthflow.test',
+      );
+      await tester.enterText(
+        find.byKey(const Key('login_password_field')),
+        'secret123',
+      );
+      await tester.tap(find.byKey(const Key('login_submit_button')));
+      await tester.pumpAndSettle();
+
+      // Redirected to CreateFamilyPage (user has no active family yet)
+      expect(find.text('Create Family Workspace'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('family_name_field')),
+        'Keluarga Fachri',
+      );
+      await tester.enterText(
+        find.byKey(const Key('owner_display_name_field')),
+        'Ayah',
+      );
+      await tester.tap(find.byKey(const Key('create_family_submit_button')));
+      await tester.pumpAndSettle();
+
+      // Redirected to FamilyOverviewPage showing workspace & owner member
+      expect(find.text('Keluarga Fachri'), findsWidgets);
+      expect(find.text('Ayah'), findsOneWidget);
+      expect(find.text('Family Members (1)'), findsOneWidget);
+
+      // Add a child member via FAB dialog
+      await tester.tap(find.byKey(const Key('add_member_fab')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('add_member_name_field')),
+        'Adik',
+      );
+      await tester.tap(find.byKey(const Key('confirm_add_member_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Adik'), findsOneWidget);
+      expect(find.text('Family Members (2)'), findsOneWidget);
+
+      // Logout returns to LoginPage
+      await tester.tap(find.byKey(const Key('logout_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login_submit_button')), findsOneWidget);
+    },
+  );
 }
