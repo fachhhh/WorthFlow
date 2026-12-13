@@ -25,3 +25,14 @@ class TransactionSource(str, Enum):
     MANUAL = "manual"
     EMAIL = "email"
     OCR = "ocr"
+
+
+class AssetType(str, Enum):
+    CASH = "cash"
+    BANK = "bank"
+    EWALLET = "ewallet"
+    GOLD = "gold"
+    CRYPTO = "crypto"
+    STOCK = "stock"
+    PROPERTY = "property"
+    LOAN = "loan"
