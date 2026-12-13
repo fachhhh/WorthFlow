@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/admin_dashboard_page.dart';
 import '../../features/assets/presentation/assets_page.dart';
 import '../../features/authentication/domain/auth_models.dart';
 import '../../features/authentication/presentation/auth_controller.dart';
@@ -21,6 +22,7 @@ class AppRoutes {
   static const String assets = '/assets';
   static const String ocr = '/ocr';
   static const String email = '/email';
+  static const String admin = '/admin';
   static const String family = '/family';
   static const String addTransaction = '/transactions/new';
 }
@@ -84,6 +86,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.email,
         builder: (context, state) => const EmailIngestionPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.admin,
+        builder: (context, state) => const AdminDashboardPage(),
       ),
       GoRoute(
         path: AppRoutes.family,
