@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/sync/domain/sync_models.dart';
@@ -266,5 +267,8 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 final localFinanceStoreProvider = Provider<LocalFinanceStore>((ref) {
+  if (kIsWeb) {
+    return InMemoryFinanceStore();
+  }
   return DriftFinanceStore(ref.watch(appDatabaseProvider));
 });

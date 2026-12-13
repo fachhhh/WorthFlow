@@ -29,7 +29,12 @@ async def get_token_payload(
         )
 
     jwt_secret = getattr(request.app.state.settings, "jwt_secret", "")
-    return verify_supabase_jwt(credentials.credentials, jwt_secret)
+    supabase_url = getattr(request.app.state.settings, "supabase_url", "")
+    return verify_supabase_jwt(
+        credentials.credentials,
+        jwt_secret,
+        supabase_url=supabase_url,
+    )
 
 
 async def get_current_user(

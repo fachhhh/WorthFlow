@@ -14,7 +14,7 @@ from app.repositories.email_repository import EmailRepository
 from app.repositories.ocr_repository import DraftRepository
 from app.schemas.email import EmailAccountCreate, EmailSyncRequest
 from app.services.audit_log_service import AuditLogService
-from app.services.email_parser import BCABankEmailParser
+from app.services.email_parser import CompositeBankEmailParser
 
 
 class EmailIngestionService:
@@ -23,7 +23,7 @@ class EmailIngestionService:
         self._repo = EmailRepository(db)
         self._draft_repo = DraftRepository(db)
         self._audit = AuditLogService(db)
-        self._parser = BCABankEmailParser()
+        self._parser = CompositeBankEmailParser()
 
     async def list_accounts(
         self,

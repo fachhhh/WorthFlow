@@ -85,7 +85,10 @@ def client() -> Generator[TestClient, None, None]:
 
     app = create_app()
     app.state.settings = app.state.settings.model_copy(
-        update={"jwt_secret": TEST_JWT_SECRET}
+        update={
+            "jwt_secret": TEST_JWT_SECRET,
+            "gemini_api_key": "",
+        }
     )
 
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:

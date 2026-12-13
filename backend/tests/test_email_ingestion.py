@@ -186,3 +186,62 @@ def test_email_rbac_and_family_isolation(client: TestClient) -> None:
         ).status_code
         == 404
     )
+
+
+def test_wondr_bni_parser_extracts_topup_and_ignores_failed_tx(
+    client: TestClient,
+) -> None:
+    owner_headers, _ = _setup_workspace(client, "wondr-owner@wf.test")
+    account = client.post(
+        "/api/v1/email/accounts",
+        headers=owner_headers,
+        json={"email_address": "hadyan@gmail.com", "provider": "gmail"},
+    ).json()["data"]
+
+    resp = client.post(
+        "/api/v1/email/sync",
+        headers=owner_headers,
+        json={
+            "email_account_id": account["id"],
+            "messages": [
+                {
+                    "provider_message_id": "wondr-msg-001",
+                    "sender": "wondr@bni.co.id",
+                    "subject": "Top-up berhasil!",
+                    "body": (
+                        "Hai HADYAN FACHRI,\n"
+                        "Kamu baru aja top-up TapCash.\n"
+                        "Tanggal\t12 Des 2026\n"
+                        "Waktu\t06:24:53 WIB\n"
+                        "Nominal\tRp40.000\n"
+                        "Biaya admin\tGratis\n"
+                        "Total\tRp40.000\n"
+                        "Ref ID\t2026121206244667708\n"
+                    ),
+                    "received_at": "2026-12-12T06:25:00Z",
+                },
+                {
+                    "provider_message_id": "wondr-msg-002",
+                    "sender": "wondr@bni.co.id",
+                    "subject": "Transaksi belum berhasil",
+                    "body": (
+                        "Transaksi belum berhasil. Hai, HADYAN FACHRI. "
+                        "Pembayaran Rp10.000 gagal diproses."
+                    ),
+                    "received_at": "2026-12-13T06:04:00Z",
+                },
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["parsed_count"] == 1
+    assert data["ignored_count"] == 1
+    assert len(data["created_drafts"]) == 1
+
+    draft = data["created_drafts"][0]
+    assert draft["merchant"] == "Top-up TapCash"
+    assert draft["amount"] == "40000.00"
+    assert draft["transaction_date"].startswith("2026-12-12")
+    assert "2026121206244667708" in draft["description"]
+

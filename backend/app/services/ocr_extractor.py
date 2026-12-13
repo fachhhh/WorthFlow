@@ -146,41 +146,55 @@ class GeminiReceiptExtractor:
                 }
             )
 
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-2.5-flash:generateContent?key={self._api_key}"
-        )
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(
-                url,
-                json={
-                    "contents": [{"parts": parts}],
-                    "generationConfig": {
-                        "responseMimeType": "application/json",
-                    },
-                },
+        if self._api_key.startswith("AQ."):
+            url = (
+                "https://aiplatform.googleapis.com/v1/publishers/google/"
+                "models/gemini-2.5-flash:generateContent"
             )
-            resp.raise_for_status()
-            payload = resp.json()
+        else:
+            url = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                "gemini-2.5-flash:generateContent"
+            )
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(
+                    url,
+                    headers={"x-goog-api-key": self._api_key},
+                    json={
+                        "contents": [{"role": "user", "parts": parts}],
+                        "generationConfig": {
+                            "responseMimeType": "application/json",
+                        },
+                    },
+                )
+                resp.raise_for_status()
+                payload = resp.json()
 
-        text_out = (
-            payload["candidates"][0]["content"]["parts"][0]["text"]
-        )
-        parsed = json.loads(text_out)
-        amount = Decimal(str(parsed.get("amount", "0"))).quantize(
-            Decimal("0.01")
-        )
-        raw_date = parsed.get("transaction_date")
-        tx_date = (
-            datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
-            if isinstance(raw_date, str)
-            else datetime.now(UTC)
-        )
-        return ExtractedReceipt(
-            raw_text=str(parsed.get("raw_text") or raw_text or ""),
-            merchant=parsed.get("merchant"),
-            amount=amount,
-            transaction_date=tx_date,
-            description=parsed.get("description"),
-            confidence_score=Decimal("0.9200"),
-        )
+            text_out = payload["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(text_out)
+            amount = Decimal(str(parsed.get("amount", "0"))).quantize(
+                Decimal("0.01")
+            )
+            raw_date = parsed.get("transaction_date")
+            tx_date = (
+                datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+                if isinstance(raw_date, str)
+                else datetime.now(UTC)
+            )
+            return ExtractedReceipt(
+                raw_text=str(parsed.get("raw_text") or raw_text or ""),
+                merchant=parsed.get("merchant"),
+                amount=amount,
+                transaction_date=tx_date,
+                description=parsed.get("description"),
+                confidence_score=Decimal("0.9200"),
+            )
+        except Exception:
+            if raw_text and raw_text.strip():
+                return await self._fallback.extract(
+                    raw_text=raw_text,
+                    image_base64=image_base64,
+                    mime_type=mime_type,
+                )
+            raise ValueError("External AI extraction service unavailable.")

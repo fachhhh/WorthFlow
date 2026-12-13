@@ -88,6 +88,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             icon: const Icon(Icons.document_scanner_outlined),
           ),
           IconButton(
+            key: const Key('open_categories_button'),
+            tooltip: 'Categories',
+            onPressed: () => context.push(AppRoutes.categories),
+            icon: const Icon(Icons.category_outlined),
+          ),
+          IconButton(
             key: const Key('open_assets_button'),
             tooltip: 'Assets & Net Worth',
             onPressed: () => context.push(AppRoutes.assets),
@@ -247,7 +253,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         style: textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: summary.netCashFlow >= 0
-                              ? AppColors.gray900
+                              ? Theme.of(context).colorScheme.onSurface
                               : AppColors.error,
                         ),
                       ),

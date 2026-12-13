@@ -18,7 +18,7 @@ class EmailIngestionPage extends ConsumerStatefulWidget {
 class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
   final _emailController = TextEditingController();
   final _subjectController = TextEditingController(
-    text: 'Notifikasi Transaksi QRIS BCA',
+    text: 'Top-up berhasil!',
   );
   final _bodyController = TextEditingController();
 
@@ -55,7 +55,7 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
         .ingestSampleOrCustomMessage(
           accountId: accountId,
           providerMessageId: 'msg-${DateTime.now().millisecondsSinceEpoch}',
-          sender: 'bca@bca.co.id',
+          sender: 'wondr@bni.co.id',
           subject: _subjectController.text.trim(),
           body: body,
         );
@@ -109,7 +109,7 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Connect Gmail Account (BCA Parser MVP)',
+                        'Connect Gmail Account (wondr by BNI / BCA)',
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -189,8 +189,9 @@ class _EmailIngestionPageState extends ConsumerState<EmailIngestionPage> {
                         controller: _bodyController,
                         maxLines: 3,
                         decoration: const InputDecoration(
-                          labelText: 'BCA Email Content',
-                          hintText: 'Merchant: Kopi Kenangan\nNominal: IDR 45.000,00',
+                          labelText: 'Bank Email Content (wondr by BNI / BCA)',
+                          hintText:
+                              'Kamu baru aja top-up TapCash.\nTanggal 12 Des 2026\nTotal Rp40.000',
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),

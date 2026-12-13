@@ -217,7 +217,7 @@ class _AssetsPageState extends ConsumerState<AssetsPage> {
                                 fontWeight: FontWeight.w700,
                                 color: asset.isLiability
                                     ? AppColors.error
-                                    : AppColors.gray900,
+                                    : Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                             if (canEdit)
