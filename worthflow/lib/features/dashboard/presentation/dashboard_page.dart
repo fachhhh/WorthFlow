@@ -66,6 +66,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         title: const Text('WorthFlow Dashboard'),
         actions: [
           IconButton(
+            key: const Key('open_ocr_button'),
+            tooltip: 'Receipt OCR & Drafts',
+            onPressed: () => context.push(AppRoutes.ocr),
+            icon: const Icon(Icons.document_scanner_outlined),
+          ),
+          IconButton(
             key: const Key('open_assets_button'),
             tooltip: 'Assets & Net Worth',
             onPressed: () => context.push(AppRoutes.assets),
