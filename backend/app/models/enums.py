@@ -12,3 +12,16 @@ class FamilyRole(str, Enum):
     PARENT = "parent"
     CHILD = "child"
     VIEWER = "viewer"
+
+
+class TransactionType(str, Enum):
+    INCOME = "income"
+    EXPENSE = "expense"
+    TRANSFER = "transfer"
+    ADJUSTMENT = "adjustment"
+
+
+class TransactionSource(str, Enum):
+    MANUAL = "manual"
+    EMAIL = "email"
+    OCR = "ocr"
